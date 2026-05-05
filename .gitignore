@@ -1,0 +1,60 @@
+# Environment
+.env
+*.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+*.whl
+pip-log.txt
+
+# Virtual environments
+venv/
+env/
+.venv/
+.env/
+
+# Jupyter
+notebooks/
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# Data
+data/
+*.csv
+*.parquet
+*.json
+
+# Generated analysis outputs to keep
+!results_analysis/
+!results_analysis/**
+results_analysis/spotify_tracks_cleaned.csv
+results_analysis/.DS_Store
+results_analysis/.Rhistory
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Local app/cache artifacts
+.cache
+outputs/
+*.Rhistory

@@ -1,0 +1,11 @@
+spotipy
+pandas
+numpy
+scikit-learn
+xgboost
+plotly
+seaborn
+streamlit
+python-dotenv
+duckdb
+jupyter

@@ -1,0 +1,936 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spotify Audio Features & Popularity Analysis</title>
+  <style>
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #0f172a; background: #f8fafc; }
+    main { max-width: 1080px; margin: 0 auto; padding: 40px 24px 64px; }
+    h1 { font-size: 34px; margin: 0 0 8px; }
+    h2 { margin-top: 34px; font-size: 22px; }
+    p, li { line-height: 1.55; }
+    .panel { background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 22px; margin: 18px 0; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; }
+    .kpi b { display: block; font-size: 24px; margin-bottom: 4px; }
+    .kpi span { color: #475569; font-size: 13px; }
+    table { border-collapse: collapse; width: 100%; font-size: 14px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; }
+    svg { width: 100%; height: auto; display: block; }
+    @media (max-width: 760px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Spotify Audio Features & Popularity Analysis</h1>
+  <p>Generated from <code>data/spotify_tracks.xlsx</code>.</p>
+  <section class="kpis">
+    <div class="kpi"><b>11,145</b><span>unique tracks analyzed</span></div>
+    <div class="kpi"><b>1986-2023</b><span>release year range</span></div>
+    <div class="kpi"><b>68.2</b><span>mean popularity</span></div>
+    <div class="kpi"><b>0.532</b><span>linear model holdout R²</span></div>
+  </section>
+  <section class="panel">
+    <h2>Executive summary</h2>
+    <ul>
+      <li>Removed 300 duplicate track IDs and excluded 5 rows with missing audio features.</li>
+      <li>2020s has the highest average popularity (80.1).</li>
+      <li>Indie/Alternative is the strongest inferred broad genre by average popularity among categories with at least 50 tracks (73.0).</li>
+      <li>Explicit tracks average +4.1 popularity points versus non-explicit tracks.</li>
+      <li>Audio features have weak standalone relationships with popularity; the strongest absolute correlation is year (0.667).</li>
+      <li>Spotify popularity should be read as popularity at data-download time, so I added year-adjusted popularity measures for fairer within-year comparisons.</li>
+    </ul>
+  </section>
+  <section class="panel">
+    <h2>Definitions</h2>
+    <table>
+      <tr><th>Term</th><th>Definition</th></tr>
+      <tr><td>market_count</td><td>Number of Spotify countries/regions where the track is available, counted from <code>available_markets</code>.</td></tr>
+      <tr><td>context_only model</td><td>Metadata-only model. For raw popularity it uses <code>market_count</code>, <code>log_followers</code>, <code>year</code>, and <code>explicit_int</code>; for year-adjusted popularity, <code>year</code> is removed.</td></tr>
+      <tr><td>popularity_year_z</td><td>Popularity normalized within release year: track popularity minus that year's mean, divided by that year's standard deviation.</td></tr>
+      <tr><td>popularity_year_percentile</td><td>Track's popularity percentile among tracks from the same release year.</td></tr>
+    </table>
+    <h3>How year-adjusted popularity is calculated</h3>
+    <p>For each release year, I calculate that year's average popularity and popularity standard deviation. Then each track gets:</p>
+    <pre><code>popularity_year_z =
+(track popularity - average popularity for that release year)
+/
+standard deviation of popularity for that release year</code></pre>
+    <p>A score of 0 means about average for that release year. Positive means above the release-year average; negative means below it. A score of +2 means roughly two standard deviations above that year's average. <code>popularity_year_percentile</code> ranks each track within its release year, where values near 1.00 are near the top of that year's group.</p>
+  </section>
+  <section class="panel">
+    <h2>Year-adjusted popularity</h2>
+    <p>For year-adjusted popularity, the strongest absolute correlation is <b>market_count</b> at <b>0.208</b>.</p>
+    <h3>Top tracks relative to release year</h3>
+    <table class="dataframe data">
+  <thead>
+    <tr style="text-align: right;">
+      <th>track_name</th>
+      <th>principal_artist_name</th>
+      <th>album_name</th>
+      <th>year</th>
+      <th>popularity</th>
+      <th>popularity_year_z</th>
+      <th>popularity_year_percentile</th>
+      <th>broad_genre</th>
+      <th>danceability</th>
+      <th>energy</th>
+      <th>valence</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Cruel Summer</td>
+      <td>Taylor Swift</td>
+      <td>Lover</td>
+      <td>2019</td>
+      <td>100</td>
+      <td>4.350417</td>
+      <td>1.0</td>
+      <td>Pop</td>
+      <td>0.552</td>
+      <td>0.702</td>
+      <td>0.564</td>
+    </tr>
+    <tr>
+      <td>Gangsta's Paradise</td>
+      <td>Coolio</td>
+      <td>Gangsta's Paradise</td>
+      <td>1995</td>
+      <td>88</td>
+      <td>3.579091</td>
+      <td>1.0</td>
+      <td>Hip-Hop/Rap</td>
+      <td>0.647</td>
+      <td>0.514</td>
+      <td>0.386</td>
+    </tr>
+    <tr>
+      <td>Mockingbird</td>
+      <td>Eminem</td>
+      <td>Encore (Deluxe Version)</td>
+      <td>2004</td>
+      <td>90</td>
+      <td>3.479862</td>
+      <td>1.0</td>
+      <td>Hip-Hop/Rap</td>
+      <td>0.637</td>
+      <td>0.678</td>
+      <td>0.254</td>
+    </tr>
+    <tr>
+      <td>Thunderstruck</td>
+      <td>AC/DC</td>
+      <td>The Razors Edge</td>
+      <td>1990</td>
+      <td>86</td>
+      <td>3.470178</td>
+      <td>1.0</td>
+      <td>Rock/Metal/Punk</td>
+      <td>0.502</td>
+      <td>0.890</td>
+      <td>0.259</td>
+    </tr>
+    <tr>
+      <td>Yellow</td>
+      <td>Coldplay</td>
+      <td>Parachutes</td>
+      <td>2000</td>
+      <td>91</td>
+      <td>3.436100</td>
+      <td>1.0</td>
+      <td>Pop</td>
+      <td>0.429</td>
+      <td>0.661</td>
+      <td>0.285</td>
+    </tr>
+    <tr>
+      <td>Creep</td>
+      <td>Radiohead</td>
+      <td>Pablo Honey</td>
+      <td>1993</td>
+      <td>89</td>
+      <td>3.371724</td>
+      <td>1.0</td>
+      <td>Rock/Metal/Punk</td>
+      <td>0.515</td>
+      <td>0.430</td>
+      <td>0.104</td>
+    </tr>
+    <tr>
+      <td>Without Me</td>
+      <td>Eminem</td>
+      <td>The Eminem Show</td>
+      <td>2002</td>
+      <td>90</td>
+      <td>3.345229</td>
+      <td>1.0</td>
+      <td>Hip-Hop/Rap</td>
+      <td>0.908</td>
+      <td>0.669</td>
+      <td>0.662</td>
+    </tr>
+    <tr>
+      <td>I Wanna Be Yours</td>
+      <td>Arctic Monkeys</td>
+      <td>AM</td>
+      <td>2013</td>
+      <td>94</td>
+      <td>3.336715</td>
+      <td>1.0</td>
+      <td>Rock/Metal/Punk</td>
+      <td>0.464</td>
+      <td>0.417</td>
+      <td>0.479</td>
+    </tr>
+    <tr>
+      <td>Iris</td>
+      <td>The Goo Goo Dolls</td>
+      <td>Dizzy up the Girl</td>
+      <td>1998</td>
+      <td>87</td>
+      <td>3.301673</td>
+      <td>1.0</td>
+      <td>Rock/Metal/Punk</td>
+      <td>0.315</td>
+      <td>0.715</td>
+      <td>0.497</td>
+    </tr>
+    <tr>
+      <td>august</td>
+      <td>Taylor Swift</td>
+      <td>folklore</td>
+      <td>2020</td>
+      <td>93</td>
+      <td>3.281812</td>
+      <td>1.0</td>
+      <td>Pop</td>
+      <td>0.532</td>
+      <td>0.623</td>
+      <td>0.403</td>
+    </tr>
+    <tr>
+      <td>Livin' On A Prayer</td>
+      <td>Bon Jovi</td>
+      <td>Slippery When Wet</td>
+      <td>1986</td>
+      <td>87</td>
+      <td>3.238586</td>
+      <td>1.0</td>
+      <td>Rock/Metal/Punk</td>
+      <td>0.532</td>
+      <td>0.887</td>
+      <td>0.795</td>
+    </tr>
+    <tr>
+      <td>Sweet Child O' Mine</td>
+      <td>Guns N' Roses</td>
+      <td>Appetite For Destruction</td>
+      <td>1987</td>
+      <td>88</td>
+      <td>3.226944</td>
+      <td>1.0</td>
+      <td>Rock/Metal/Punk</td>
+      <td>0.446</td>
+      <td>0.952</td>
+      <td>0.624</td>
+    </tr>
+    <tr>
+      <td>It Was A Good Day</td>
+      <td>Ice Cube</td>
+      <td>The Predator</td>
+      <td>1992</td>
+      <td>84</td>
+      <td>3.190203</td>
+      <td>1.0</td>
+      <td>Hip-Hop/Rap</td>
+      <td>0.798</td>
+      <td>0.744</td>
+      <td>0.794</td>
+    </tr>
+    <tr>
+      <td>Numb</td>
+      <td>Linkin Park</td>
+      <td>Meteora</td>
+      <td>2003</td>
+      <td>87</td>
+      <td>3.162444</td>
+      <td>1.0</td>
+      <td>Hip-Hop/Rap</td>
+      <td>0.496</td>
+      <td>0.863</td>
+      <td>0.243</td>
+    </tr>
+    <tr>
+      <td>Losing My Religion</td>
+      <td>R.E.M.</td>
+      <td>Out Of Time (25th Anniversary Edition)</td>
+      <td>1991</td>
+      <td>86</td>
+      <td>3.146432</td>
+      <td>1.0</td>
+      <td>Rock/Metal/Punk</td>
+      <td>0.666</td>
+      <td>0.855</td>
+      <td>0.803</td>
+    </tr>
+  </tbody>
+</table>
+    <h3>Top year-adjusted tracks versus the rest</h3>
+    <p>The top 10% cutoff for <code>popularity_year_z</code> is <b>1.416</b>. The biggest average gap is <b>market_count</b>.</p>
+    <table class="dataframe data">
+  <thead>
+    <tr style="text-align: right;">
+      <th>feature</th>
+      <th>top_10pct_avg</th>
+      <th>other_90pct_avg</th>
+      <th>difference</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>market_count</td>
+      <td>175.771429</td>
+      <td>156.319932</td>
+      <td>19.451496</td>
+    </tr>
+    <tr>
+      <td>tempo</td>
+      <td>118.863999</td>
+      <td>121.318096</td>
+      <td>-2.454097</td>
+    </tr>
+    <tr>
+      <td>log_followers</td>
+      <td>15.686108</td>
+      <td>14.709670</td>
+      <td>0.976437</td>
+    </tr>
+    <tr>
+      <td>loudness</td>
+      <td>-6.892187</td>
+      <td>-7.539171</td>
+      <td>0.646984</td>
+    </tr>
+    <tr>
+      <td>year</td>
+      <td>2004.758929</td>
+      <td>2004.612668</td>
+      <td>0.146260</td>
+    </tr>
+    <tr>
+      <td>duration_min</td>
+      <td>3.925214</td>
+      <td>3.800441</td>
+      <td>0.124773</td>
+    </tr>
+    <tr>
+      <td>acousticness</td>
+      <td>0.191563</td>
+      <td>0.228584</td>
+      <td>-0.037021</td>
+    </tr>
+    <tr>
+      <td>energy</td>
+      <td>0.681535</td>
+      <td>0.650128</td>
+      <td>0.031408</td>
+    </tr>
+    <tr>
+      <td>explicit_int</td>
+      <td>0.227679</td>
+      <td>0.249077</td>
+      <td>-0.021399</td>
+    </tr>
+    <tr>
+      <td>instrumentalness</td>
+      <td>0.031414</td>
+      <td>0.046422</td>
+      <td>-0.015008</td>
+    </tr>
+    <tr>
+      <td>speechiness</td>
+      <td>0.077990</td>
+      <td>0.089541</td>
+      <td>-0.011551</td>
+    </tr>
+    <tr>
+      <td>liveness</td>
+      <td>0.173866</td>
+      <td>0.184109</td>
+      <td>-0.010243</td>
+    </tr>
+  </tbody>
+</table>
+    <h3>Year-adjusted model comparison</h3>
+    <p>Audio-only R² is <b>0.007</b>; context-only R² is <b>0.128</b>.</p>
+    <table class="dataframe data">
+  <thead>
+    <tr style="text-align: right;">
+      <th>model</th>
+      <th>features</th>
+      <th>test_r2</th>
+      <th>test_rmse</th>
+      <th>n_train</th>
+      <th>n_test</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>audio_plus_context</td>
+      <td>13</td>
+      <td>0.133351</td>
+      <td>0.926051</td>
+      <td>8914</td>
+      <td>2229</td>
+    </tr>
+    <tr>
+      <td>context_only</td>
+      <td>3</td>
+      <td>0.127887</td>
+      <td>0.928965</td>
+      <td>8914</td>
+      <td>2229</td>
+    </tr>
+    <tr>
+      <td>audio_features_only</td>
+      <td>10</td>
+      <td>0.006601</td>
+      <td>1.002384</td>
+      <td>8916</td>
+      <td>2229</td>
+    </tr>
+  </tbody>
+</table>
+  </section>
+  <section class="panel">
+<svg viewBox="0 0 920 360" role="img" aria-label="Average popularity by release year">
+  <rect width="920" height="360" fill="#ffffff"/>
+  <text x="64" y="26" font-size="20" font-weight="700" fill="#0f172a">Average popularity by release year</text>
+  <line x1="64" x2="896" y1="306.0" y2="306.0" stroke="#e5e7eb"/><text x="52" y="310.0" text-anchor="end" font-size="12" fill="#475569">55</text><line x1="64" x2="896" y1="241.0" y2="241.0" stroke="#e5e7eb"/><text x="52" y="245.0" text-anchor="end" font-size="12" fill="#475569">62</text><line x1="64" x2="896" y1="176.0" y2="176.0" stroke="#e5e7eb"/><text x="52" y="180.0" text-anchor="end" font-size="12" fill="#475569">70</text><line x1="64" x2="896" y1="111.0" y2="111.0" stroke="#e5e7eb"/><text x="52" y="115.0" text-anchor="end" font-size="12" fill="#475569">78</text><line x1="64" x2="896" y1="46.0" y2="46.0" stroke="#e5e7eb"/><text x="52" y="50.0" text-anchor="end" font-size="12" fill="#475569">85</text>
+  <line x1="64" x2="64" y1="46" y2="306" stroke="#94a3b8"/>
+  <line x1="64" x2="896" y1="306" y2="306" stroke="#94a3b8"/>
+  <path d="M 64.0 275.8 L 86.5 266.6 L 109.0 278.7 L 131.5 275.7 L 153.9 262.8 L 176.4 250.3 L 198.9 243.6 L 221.4 176.1 L 243.9 223.5 L 266.4 229.3 L 288.9 233.3 L 311.4 225.6 L 333.8 228.4 L 356.3 213.8 L 378.8 218.9 L 401.3 208.5 L 423.8 209.4 L 446.3 214.9 L 468.8 199.6 L 491.2 195.7 L 513.7 191.6 L 536.2 202.0 L 558.7 192.0 L 581.2 197.9 L 603.7 177.0 L 626.2 182.0 L 648.6 169.2 L 671.1 168.9 L 693.6 156.2 L 716.1 143.3 L 738.6 139.6 L 761.1 114.4 L 783.6 118.8 L 806.1 112.4 L 828.5 113.9 L 851.0 106.2 L 873.5 85.9 L 896.0 49.6" fill="none" stroke="#2563eb" stroke-width="3"/>
+  <circle cx="64.0" cy="275.8" r="3.5" fill="#1d4ed8"/><circle cx="86.5" cy="266.6" r="3.5" fill="#1d4ed8"/><circle cx="109.0" cy="278.7" r="3.5" fill="#1d4ed8"/><circle cx="131.5" cy="275.7" r="3.5" fill="#1d4ed8"/><circle cx="153.9" cy="262.8" r="3.5" fill="#1d4ed8"/><circle cx="176.4" cy="250.3" r="3.5" fill="#1d4ed8"/><circle cx="198.9" cy="243.6" r="3.5" fill="#1d4ed8"/><circle cx="221.4" cy="176.1" r="3.5" fill="#1d4ed8"/><circle cx="243.9" cy="223.5" r="3.5" fill="#1d4ed8"/><circle cx="266.4" cy="229.3" r="3.5" fill="#1d4ed8"/><circle cx="288.9" cy="233.3" r="3.5" fill="#1d4ed8"/><circle cx="311.4" cy="225.6" r="3.5" fill="#1d4ed8"/><circle cx="333.8" cy="228.4" r="3.5" fill="#1d4ed8"/><circle cx="356.3" cy="213.8" r="3.5" fill="#1d4ed8"/><circle cx="378.8" cy="218.9" r="3.5" fill="#1d4ed8"/><circle cx="401.3" cy="208.5" r="3.5" fill="#1d4ed8"/><circle cx="423.8" cy="209.4" r="3.5" fill="#1d4ed8"/><circle cx="446.3" cy="214.9" r="3.5" fill="#1d4ed8"/><circle cx="468.8" cy="199.6" r="3.5" fill="#1d4ed8"/><circle cx="491.2" cy="195.7" r="3.5" fill="#1d4ed8"/><circle cx="513.7" cy="191.6" r="3.5" fill="#1d4ed8"/><circle cx="536.2" cy="202.0" r="3.5" fill="#1d4ed8"/><circle cx="558.7" cy="192.0" r="3.5" fill="#1d4ed8"/><circle cx="581.2" cy="197.9" r="3.5" fill="#1d4ed8"/><circle cx="603.7" cy="177.0" r="3.5" fill="#1d4ed8"/><circle cx="626.2" cy="182.0" r="3.5" fill="#1d4ed8"/><circle cx="648.6" cy="169.2" r="3.5" fill="#1d4ed8"/><circle cx="671.1" cy="168.9" r="3.5" fill="#1d4ed8"/><circle cx="693.6" cy="156.2" r="3.5" fill="#1d4ed8"/><circle cx="716.1" cy="143.3" r="3.5" fill="#1d4ed8"/><circle cx="738.6" cy="139.6" r="3.5" fill="#1d4ed8"/><circle cx="761.1" cy="114.4" r="3.5" fill="#1d4ed8"/><circle cx="783.6" cy="118.8" r="3.5" fill="#1d4ed8"/><circle cx="806.1" cy="112.4" r="3.5" fill="#1d4ed8"/><circle cx="828.5" cy="113.9" r="3.5" fill="#1d4ed8"/><circle cx="851.0" cy="106.2" r="3.5" fill="#1d4ed8"/><circle cx="873.5" cy="85.9" r="3.5" fill="#1d4ed8"/><circle cx="896.0" cy="49.6" r="3.5" fill="#1d4ed8"/>
+  <text x="64.0" y="340" text-anchor="middle" font-size="12" fill="#475569">1986</text><text x="221.4" y="340" text-anchor="middle" font-size="12" fill="#475569">1993</text><text x="401.3" y="340" text-anchor="middle" font-size="12" fill="#475569">2001</text><text x="558.7" y="340" text-anchor="middle" font-size="12" fill="#475569">2008</text><text x="738.6" y="340" text-anchor="middle" font-size="12" fill="#475569">2016</text><text x="896.0" y="340" text-anchor="middle" font-size="12" fill="#475569">2023</text>
+</svg>
+</section>
+  <section class="panel">
+<svg viewBox="0 0 920 360" role="img" aria-label="Explicit-track share by decade">
+  <rect width="920" height="360" fill="#ffffff"/>
+  <text x="64" y="26" font-size="20" font-weight="700" fill="#0f172a">Explicit-track share by decade</text>
+  <line x1="64" x2="896" y1="306.0" y2="306.0" stroke="#e5e7eb"/><text x="52" y="310.0" text-anchor="end" font-size="12" fill="#475569">0</text><line x1="64" x2="896" y1="241.0" y2="241.0" stroke="#e5e7eb"/><text x="52" y="245.0" text-anchor="end" font-size="12" fill="#475569">1</text><line x1="64" x2="896" y1="176.0" y2="176.0" stroke="#e5e7eb"/><text x="52" y="180.0" text-anchor="end" font-size="12" fill="#475569">2</text><line x1="64" x2="896" y1="111.0" y2="111.0" stroke="#e5e7eb"/><text x="52" y="115.0" text-anchor="end" font-size="12" fill="#475569">4</text><line x1="64" x2="896" y1="46.0" y2="46.0" stroke="#e5e7eb"/><text x="52" y="50.0" text-anchor="end" font-size="12" fill="#475569">5</text>
+  <line x1="64" x2="64" y1="46" y2="306" stroke="#94a3b8"/>
+  <line x1="64" x2="896" y1="306" y2="306" stroke="#94a3b8"/>
+  <path d="M 64.0 303.9 L 272.0 297.3 L 480.0 295.1 L 688.0 287.7 L 896.0 281.0" fill="none" stroke="#2563eb" stroke-width="3"/>
+  <circle cx="64.0" cy="303.9" r="3.5" fill="#1d4ed8"/><circle cx="272.0" cy="297.3" r="3.5" fill="#1d4ed8"/><circle cx="480.0" cy="295.1" r="3.5" fill="#1d4ed8"/><circle cx="688.0" cy="287.7" r="3.5" fill="#1d4ed8"/><circle cx="896.0" cy="281.0" r="3.5" fill="#1d4ed8"/>
+  <text x="64.0" y="340" text-anchor="middle" font-size="12" fill="#475569">1980</text><text x="230.4" y="340" text-anchor="middle" font-size="12" fill="#475569">1988</text><text x="396.8" y="340" text-anchor="middle" font-size="12" fill="#475569">1996</text><text x="563.2" y="340" text-anchor="middle" font-size="12" fill="#475569">2004</text><text x="729.6" y="340" text-anchor="middle" font-size="12" fill="#475569">2012</text><text x="896.0" y="340" text-anchor="middle" font-size="12" fill="#475569">2020</text>
+</svg>
+</section>
+  <section class="panel">
+<svg viewBox="0 0 920 430" role="img" aria-label="Average popularity by inferred broad genre">
+  <rect width="920" height="430" fill="#ffffff"/>
+  <text x="180" y="28" font-size="20" font-weight="700" fill="#0f172a">Average popularity by inferred broad genre</text>
+  <text x="168" y="76.0" text-anchor="end" font-size="13" fill="#334155">Indie/Alternative</text><rect x="180" y="53.0" width="706.0" height="28.0" fill="#14b8a6" rx="3"/><text x="894.0" y="76.0" font-size="12" fill="#0f172a">72.96</text><text x="168" y="114.0" text-anchor="end" font-size="13" fill="#334155">Pop</text><rect x="180" y="91.0" width="702.3" height="28.0" fill="#14b8a6" rx="3"/><text x="890.3" y="114.0" font-size="12" fill="#0f172a">72.57</text><text x="168" y="152.0" text-anchor="end" font-size="13" fill="#334155">Hip-Hop/Rap</text><rect x="180" y="129.0" width="682.6" height="28.0" fill="#14b8a6" rx="3"/><text x="870.6" y="152.0" font-size="12" fill="#0f172a">70.53</text><text x="168" y="190.0" text-anchor="end" font-size="13" fill="#334155">Electronic/Dance</text><rect x="180" y="167.0" width="680.4" height="28.0" fill="#14b8a6" rx="3"/><text x="868.4" y="190.0" font-size="12" fill="#0f172a">70.32</text><text x="168" y="228.0" text-anchor="end" font-size="13" fill="#334155">Latin/Reggae</text><rect x="180" y="205.0" width="652.1" height="28.0" fill="#14b8a6" rx="3"/><text x="840.1" y="228.0" font-size="12" fill="#0f172a">67.38</text><text x="168" y="266.0" text-anchor="end" font-size="13" fill="#334155">Other/Unclassified</text><rect x="180" y="243.0" width="642.2" height="28.0" fill="#14b8a6" rx="3"/><text x="830.2" y="266.0" font-size="12" fill="#0f172a">66.37</text><text x="168" y="304.0" text-anchor="end" font-size="13" fill="#334155">R&amp;B/Soul/Funk</text><rect x="180" y="281.0" width="635.6" height="28.0" fill="#14b8a6" rx="3"/><text x="823.6" y="304.0" font-size="12" fill="#0f172a">65.68</text><text x="168" y="342.0" text-anchor="end" font-size="13" fill="#334155">Rock/Metal/Punk</text><rect x="180" y="319.0" width="631.5" height="28.0" fill="#14b8a6" rx="3"/><text x="819.5" y="342.0" font-size="12" fill="#0f172a">65.25</text><text x="168" y="380.0" text-anchor="end" font-size="13" fill="#334155">Country/Folk</text><rect x="180" y="357.0" width="627.0" height="28.0" fill="#14b8a6" rx="3"/><text x="815.0" y="380.0" font-size="12" fill="#0f172a">64.79</text>
+</svg>
+</section>
+  <section class="panel">
+<svg viewBox="0 0 920 430" role="img" aria-label="Strongest absolute feature correlations with popularity">
+  <rect width="920" height="430" fill="#ffffff"/>
+  <text x="180" y="28" font-size="20" font-weight="700" fill="#0f172a">Strongest absolute feature correlations with popularity</text>
+  <text x="168" y="74.1" text-anchor="end" font-size="13" fill="#334155">year</text><rect x="180" y="53.0" width="706.0" height="24.2" fill="#14b8a6" rx="3"/><text x="894.0" y="74.1" font-size="12" fill="#0f172a">0.67</text><text x="168" y="108.3" text-anchor="end" font-size="13" fill="#334155">principal_artist_followers</text><rect x="180" y="87.2" width="346.2" height="24.2" fill="#14b8a6" rx="3"/><text x="534.2" y="108.3" font-size="12" fill="#0f172a">0.33</text><text x="168" y="142.5" text-anchor="end" font-size="13" fill="#334155">market_count</text><rect x="180" y="121.4" width="252.9" height="24.2" fill="#14b8a6" rx="3"/><text x="440.9" y="142.5" font-size="12" fill="#0f172a">0.24</text><text x="168" y="176.7" text-anchor="end" font-size="13" fill="#334155">loudness</text><rect x="180" y="155.6" width="223.3" height="24.2" fill="#14b8a6" rx="3"/><text x="411.3" y="176.7" font-size="12" fill="#0f172a">0.21</text><text x="168" y="210.9" text-anchor="end" font-size="13" fill="#334155">explicit_int</text><rect x="180" y="189.8" width="202.0" height="24.2" fill="#14b8a6" rx="3"/><text x="390.0" y="210.9" font-size="12" fill="#0f172a">0.19</text><text x="168" y="245.1" text-anchor="end" font-size="13" fill="#334155">duration_min</text><rect x="180" y="224.0" width="165.2" height="24.2" fill="#14b8a6" rx="3"/><text x="353.2" y="245.1" font-size="12" fill="#0f172a">0.16</text><text x="168" y="279.3" text-anchor="end" font-size="13" fill="#334155">valence</text><rect x="180" y="258.2" width="138.3" height="24.2" fill="#14b8a6" rx="3"/><text x="326.3" y="279.3" font-size="12" fill="#0f172a">0.13</text><text x="168" y="313.5" text-anchor="end" font-size="13" fill="#334155">danceability</text><rect x="180" y="292.4" width="106.4" height="24.2" fill="#14b8a6" rx="3"/><text x="294.4" y="313.5" font-size="12" fill="#0f172a">0.10</text><text x="168" y="347.7" text-anchor="end" font-size="13" fill="#334155">instrumentalness</text><rect x="180" y="326.6" width="75.2" height="24.2" fill="#14b8a6" rx="3"/><text x="263.2" y="347.7" font-size="12" fill="#0f172a">0.07</text><text x="168" y="381.9" text-anchor="end" font-size="13" fill="#334155">speechiness</text><rect x="180" y="360.8" width="57.7" height="24.2" fill="#14b8a6" rx="3"/><text x="245.7" y="381.9" font-size="12" fill="#0f172a">0.05</text>
+</svg>
+</section>
+  <section class="panel">
+    <h2>Additional questions explored</h2>
+    <h3>How has the sound changed?</h3>
+    <p>The largest audio-feature shift between 1986-1995 and 2014-2023 is <b>loudness</b>, changing by <b>2.690</b>. The largest overall shift is <b>market_count</b>.</p>
+    <table class="dataframe data">
+  <thead>
+    <tr style="text-align: right;">
+      <th>feature</th>
+      <th>1986_1995_avg</th>
+      <th>2014_2023_avg</th>
+      <th>change_recent_minus_early</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>market_count</td>
+      <td>156.853571</td>
+      <td>173.492699</td>
+      <td>16.639128</td>
+    </tr>
+    <tr>
+      <td>popularity</td>
+      <td>61.070357</td>
+      <td>77.136456</td>
+      <td>16.066099</td>
+    </tr>
+    <tr>
+      <td>loudness</td>
+      <td>-9.736991</td>
+      <td>-7.046591</td>
+      <td>2.690400</td>
+    </tr>
+    <tr>
+      <td>tempo</td>
+      <td>120.107656</td>
+      <td>122.226687</td>
+      <td>2.119031</td>
+    </tr>
+    <tr>
+      <td>duration_min</td>
+      <td>4.117546</td>
+      <td>3.404810</td>
+      <td>-0.712736</td>
+    </tr>
+    <tr>
+      <td>explicit_int</td>
+      <td>0.089286</td>
+      <td>0.438221</td>
+      <td>0.348936</td>
+    </tr>
+    <tr>
+      <td>valence</td>
+      <td>0.581442</td>
+      <td>0.454820</td>
+      <td>-0.126621</td>
+    </tr>
+    <tr>
+      <td>danceability</td>
+      <td>0.586399</td>
+      <td>0.641051</td>
+      <td>0.054653</td>
+    </tr>
+    <tr>
+      <td>speechiness</td>
+      <td>0.065893</td>
+      <td>0.106154</td>
+      <td>0.040261</td>
+    </tr>
+    <tr>
+      <td>instrumentalness</td>
+      <td>0.066311</td>
+      <td>0.030744</td>
+      <td>-0.035567</td>
+    </tr>
+    <tr>
+      <td>acousticness</td>
+      <td>0.242348</td>
+      <td>0.262334</td>
+      <td>0.019985</td>
+    </tr>
+    <tr>
+      <td>energy</td>
+      <td>0.625686</td>
+      <td>0.605988</td>
+      <td>-0.019698</td>
+    </tr>
+  </tbody>
+</table>
+    <h3>What separates top-popularity tracks?</h3>
+    <p>The top 10% popularity cutoff is <b>81</b>. The largest top-vs-rest gap is <b>market_count</b>.</p>
+    <table class="dataframe data">
+  <thead>
+    <tr style="text-align: right;">
+      <th>feature</th>
+      <th>top_10pct_avg</th>
+      <th>other_90pct_avg</th>
+      <th>difference</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>market_count</td>
+      <td>180.199127</td>
+      <td>155.764276</td>
+      <td>24.434850</td>
+    </tr>
+    <tr>
+      <td>year</td>
+      <td>2016.193886</td>
+      <td>2003.303000</td>
+      <td>12.890886</td>
+    </tr>
+    <tr>
+      <td>log_followers</td>
+      <td>16.105279</td>
+      <td>14.659229</td>
+      <td>1.446050</td>
+    </tr>
+    <tr>
+      <td>loudness</td>
+      <td>-6.606566</td>
+      <td>-7.573492</td>
+      <td>0.966926</td>
+    </tr>
+    <tr>
+      <td>tempo</td>
+      <td>120.480690</td>
+      <td>121.139121</td>
+      <td>-0.658431</td>
+    </tr>
+    <tr>
+      <td>duration_min</td>
+      <td>3.524395</td>
+      <td>3.846023</td>
+      <td>-0.321628</td>
+    </tr>
+    <tr>
+      <td>explicit_int</td>
+      <td>0.372926</td>
+      <td>0.232500</td>
+      <td>0.140426</td>
+    </tr>
+    <tr>
+      <td>valence</td>
+      <td>0.485549</td>
+      <td>0.543549</td>
+      <td>-0.057999</td>
+    </tr>
+    <tr>
+      <td>danceability</td>
+      <td>0.641866</td>
+      <td>0.608949</td>
+      <td>0.032917</td>
+    </tr>
+    <tr>
+      <td>liveness</td>
+      <td>0.169555</td>
+      <td>0.184629</td>
+      <td>-0.015073</td>
+    </tr>
+    <tr>
+      <td>energy</td>
+      <td>0.639972</td>
+      <td>0.654808</td>
+      <td>-0.014837</td>
+    </tr>
+    <tr>
+      <td>instrumentalness</td>
+      <td>0.031645</td>
+      <td>0.046433</td>
+      <td>-0.014788</td>
+    </tr>
+  </tbody>
+</table>
+    <h3>Does context beat audio?</h3>
+    <p>Audio-only R² is <b>0.168</b>; context-only R² is <b>0.529</b>.</p>
+    <table class="dataframe data">
+  <thead>
+    <tr style="text-align: right;">
+      <th>model</th>
+      <th>features</th>
+      <th>test_r2</th>
+      <th>test_rmse</th>
+      <th>n_train</th>
+      <th>n_test</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>audio_plus_context</td>
+      <td>14</td>
+      <td>0.532212</td>
+      <td>6.377833</td>
+      <td>8914</td>
+      <td>2229</td>
+    </tr>
+    <tr>
+      <td>context_only</td>
+      <td>4</td>
+      <td>0.528870</td>
+      <td>6.400579</td>
+      <td>8914</td>
+      <td>2229</td>
+    </tr>
+    <tr>
+      <td>audio_features_only</td>
+      <td>10</td>
+      <td>0.167797</td>
+      <td>8.543302</td>
+      <td>8916</td>
+      <td>2229</td>
+    </tr>
+  </tbody>
+</table>
+  </section>
+  <section class="panel">
+    <h2>Top tracks</h2>
+    <table class="dataframe data">
+  <thead>
+    <tr style="text-align: right;">
+      <th>track_name</th>
+      <th>principal_artist_name</th>
+      <th>album_name</th>
+      <th>year</th>
+      <th>popularity</th>
+      <th>broad_genre</th>
+      <th>danceability</th>
+      <th>energy</th>
+      <th>valence</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Cruel Summer</td>
+      <td>Taylor Swift</td>
+      <td>Lover</td>
+      <td>2019</td>
+      <td>100</td>
+      <td>Pop</td>
+      <td>0.552</td>
+      <td>0.7020</td>
+      <td>0.564</td>
+    </tr>
+    <tr>
+      <td>LALA</td>
+      <td>Myke Towers</td>
+      <td>LA VIDA ES UNA</td>
+      <td>2023</td>
+      <td>99</td>
+      <td>Hip-Hop/Rap</td>
+      <td>0.708</td>
+      <td>0.7370</td>
+      <td>0.607</td>
+    </tr>
+    <tr>
+      <td>Seven (feat. Latto) (Explicit Ver.)</td>
+      <td>Jung Kook</td>
+      <td>Seven (feat. Latto)</td>
+      <td>2023</td>
+      <td>99</td>
+      <td>Pop</td>
+      <td>0.802</td>
+      <td>0.8320</td>
+      <td>0.890</td>
+    </tr>
+    <tr>
+      <td>What Was I Made For? [From The Motion Picture "Barbie"]</td>
+      <td>Billie Eilish</td>
+      <td>What Was I Made For? [From The Motion Picture "Barbie"]</td>
+      <td>2023</td>
+      <td>98</td>
+      <td>Electronic/Dance</td>
+      <td>0.444</td>
+      <td>0.0911</td>
+      <td>0.142</td>
+    </tr>
+    <tr>
+      <td>Dance The Night - From Barbie The Album</td>
+      <td>Dua Lipa</td>
+      <td>Dance The Night (From Barbie The Album)</td>
+      <td>2023</td>
+      <td>97</td>
+      <td>Electronic/Dance</td>
+      <td>0.671</td>
+      <td>0.8450</td>
+      <td>0.775</td>
+    </tr>
+    <tr>
+      <td>vampire</td>
+      <td>Olivia Rodrigo</td>
+      <td>vampire</td>
+      <td>2023</td>
+      <td>97</td>
+      <td>Pop</td>
+      <td>0.511</td>
+      <td>0.5320</td>
+      <td>0.322</td>
+    </tr>
+    <tr>
+      <td>Columbia</td>
+      <td>Quevedo</td>
+      <td>Columbia</td>
+      <td>2023</td>
+      <td>97</td>
+      <td>Hip-Hop/Rap</td>
+      <td>0.668</td>
+      <td>0.7120</td>
+      <td>0.264</td>
+    </tr>
+    <tr>
+      <td>WHERE SHE GOES</td>
+      <td>Bad Bunny</td>
+      <td>WHERE SHE GOES</td>
+      <td>2023</td>
+      <td>96</td>
+      <td>Hip-Hop/Rap</td>
+      <td>0.652</td>
+      <td>0.8000</td>
+      <td>0.234</td>
+    </tr>
+    <tr>
+      <td>Paint The Town Red</td>
+      <td>Doja Cat</td>
+      <td>Paint The Town Red</td>
+      <td>2023</td>
+      <td>96</td>
+      <td>Electronic/Dance</td>
+      <td>0.868</td>
+      <td>0.5380</td>
+      <td>0.732</td>
+    </tr>
+    <tr>
+      <td>fukumean</td>
+      <td>Gunna</td>
+      <td>a Gift &amp; a Curse</td>
+      <td>2023</td>
+      <td>96</td>
+      <td>Hip-Hop/Rap</td>
+      <td>0.847</td>
+      <td>0.6220</td>
+      <td>0.220</td>
+    </tr>
+    <tr>
+      <td>Sprinter</td>
+      <td>Dave</td>
+      <td>Sprinter</td>
+      <td>2023</td>
+      <td>96</td>
+      <td>Hip-Hop/Rap</td>
+      <td>0.916</td>
+      <td>0.5830</td>
+      <td>0.661</td>
+    </tr>
+    <tr>
+      <td>Daylight</td>
+      <td>David Kushner</td>
+      <td>Daylight</td>
+      <td>2023</td>
+      <td>96</td>
+      <td>Other/Unclassified</td>
+      <td>0.508</td>
+      <td>0.4300</td>
+      <td>0.324</td>
+    </tr>
+    <tr>
+      <td>Barbie World (with Aqua) [From Barbie The Album]</td>
+      <td>Nicki Minaj</td>
+      <td>Barbie World (with Aqua) [From Barbie The Album]</td>
+      <td>2023</td>
+      <td>95</td>
+      <td>Hip-Hop/Rap</td>
+      <td>0.770</td>
+      <td>0.5800</td>
+      <td>0.753</td>
+    </tr>
+    <tr>
+      <td>Classy 101</td>
+      <td>Feid</td>
+      <td>Classy 101</td>
+      <td>2023</td>
+      <td>95</td>
+      <td>Hip-Hop/Rap</td>
+      <td>0.859</td>
+      <td>0.6580</td>
+      <td>0.672</td>
+    </tr>
+    <tr>
+      <td>Super Shy</td>
+      <td>NewJeans</td>
+      <td>NewJeans 'Super Shy'</td>
+      <td>2023</td>
+      <td>95</td>
+      <td>Pop</td>
+      <td>0.776</td>
+      <td>0.8170</td>
+      <td>0.515</td>
+    </tr>
+  </tbody>
+</table>
+  </section>
+  <section class="panel">
+    <h2>Audio clusters</h2>
+    <table class="dataframe data">
+  <thead>
+    <tr style="text-align: right;">
+      <th>cluster</th>
+      <th>tracks</th>
+      <th>avg_popularity</th>
+      <th>explicit_share</th>
+      <th>danceability</th>
+      <th>energy</th>
+      <th>speechiness</th>
+      <th>acousticness</th>
+      <th>instrumentalness</th>
+      <th>valence</th>
+      <th>tempo</th>
+      <th>duration_min</th>
+      <th>profile_label</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>0</td>
+      <td>1387</td>
+      <td>69.218457</td>
+      <td>0.774333</td>
+      <td>0.729106</td>
+      <td>0.654996</td>
+      <td>0.300260</td>
+      <td>0.170940</td>
+      <td>0.004262</td>
+      <td>0.547537</td>
+      <td>119.197948</td>
+      <td>3.807639</td>
+      <td>acoustic, danceable, spoken/rap</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>1972</td>
+      <td>68.252535</td>
+      <td>0.122211</td>
+      <td>0.530080</td>
+      <td>0.366714</td>
+      <td>0.047516</td>
+      <td>0.631543</td>
+      <td>0.105416</td>
+      <td>0.341986</td>
+      <td>111.105002</td>
+      <td>3.693656</td>
+      <td>acoustic, instrumental</td>
+    </tr>
+    <tr>
+      <td>1</td>
+      <td>4430</td>
+      <td>68.229120</td>
+      <td>0.178781</td>
+      <td>0.706125</td>
+      <td>0.695501</td>
+      <td>0.059080</td>
+      <td>0.176789</td>
+      <td>0.019416</td>
+      <td>0.721969</td>
+      <td>116.369744</td>
+      <td>3.652301</td>
+      <td>acoustic, high-energy, danceable</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>3356</td>
+      <td>67.751192</td>
+      <td>0.192193</td>
+      <td>0.488589</td>
+      <td>0.765239</td>
+      <td>0.063500</td>
+      <td>0.071642</td>
+      <td>0.059820</td>
+      <td>0.405032</td>
+      <td>133.908525</td>
+      <td>4.097403</td>
+      <td>high-energy, instrumental</td>
+    </tr>
+  </tbody>
+</table>
+  </section>
+  <section class="panel">
+    <h2>Detailed tables</h2>
+    <p>CSV outputs are saved in <code>results_analysis/tables/</code>.</p>
+  </section>
+</main>
+</body>
+</html>

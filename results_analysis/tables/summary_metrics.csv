@@ -1,0 +1,10 @@
+metric,value
+source_rows,11450.0
+unique_tracks_analyzed,11145.0
+duplicate_track_ids_removed,300.0
+rows_missing_audio_features,5.0
+year_min,1986.0
+year_max,2023.0
+mean_popularity,68.21
+median_popularity,68.0
+explicit_share,0.2469

@@ -1,0 +1,26 @@
+track_name,principal_artist_name,album_name,year,popularity,popularity_year_z,popularity_year_percentile,broad_genre,danceability,energy,valence
+Cruel Summer,Taylor Swift,Lover,2019,100,4.350417235299151,1.0,Pop,0.552,0.702,0.564
+Gangsta's Paradise,Coolio,Gangsta's Paradise,1995,88,3.579091496472856,1.0,Hip-Hop/Rap,0.647,0.514,0.386
+Mockingbird,Eminem,Encore (Deluxe Version),2004,90,3.479861603146781,1.0,Hip-Hop/Rap,0.637,0.678,0.254
+Thunderstruck,AC/DC,The Razors Edge,1990,86,3.470178376381812,1.0,Rock/Metal/Punk,0.502,0.89,0.259
+Yellow,Coldplay,Parachutes,2000,91,3.4361003858945707,1.0,Pop,0.429,0.661,0.285
+Creep,Radiohead,Pablo Honey,1993,89,3.371724120022707,1.0,Rock/Metal/Punk,0.515,0.43,0.104
+Without Me,Eminem,The Eminem Show,2002,90,3.3452294848731134,1.0,Hip-Hop/Rap,0.908,0.669,0.662
+I Wanna Be Yours,Arctic Monkeys,AM,2013,94,3.3367146953570033,1.0,Rock/Metal/Punk,0.464,0.417,0.479
+Iris,The Goo Goo Dolls,Dizzy up the Girl,1998,87,3.3016729424024485,1.0,Rock/Metal/Punk,0.315,0.715,0.497
+august,Taylor Swift,folklore,2020,93,3.281812231220099,1.0,Pop,0.532,0.623,0.403
+Livin' On A Prayer,Bon Jovi,Slippery When Wet,1986,87,3.2385863021589154,1.0,Rock/Metal/Punk,0.532,0.887,0.795
+Sweet Child O' Mine,Guns N' Roses,Appetite For Destruction,1987,88,3.2269437181408476,1.0,Rock/Metal/Punk,0.446,0.952,0.624
+It Was A Good Day,Ice Cube,The Predator,1992,84,3.1902026461731006,1.0,Hip-Hop/Rap,0.798,0.744,0.794
+Numb,Linkin Park,Meteora,2003,87,3.1624438194603015,1.0,Hip-Hop/Rap,0.496,0.863,0.243
+Losing My Religion,R.E.M.,Out Of Time (25th Anniversary Edition),1991,86,3.1464320916770934,1.0,Rock/Metal/Punk,0.666,0.855,0.803
+Zombie,The Cranberries,No Need To Argue (The Complete Sessions 1994-1995),1994,85,3.1420720229964716,1.0,Rock/Metal/Punk,0.309,0.649,0.312
+Flashing Lights,Kanye West,Graduation,2007,88,3.1365922738592884,1.0,Hip-Hop/Rap,0.639,0.628,0.43
+Viva La Vida,Coldplay,Viva La Vida or Death and All His Friends,2008,89,3.128752667438819,1.0,Pop,0.486,0.617,0.417
+Blinding Lights,The Weeknd,After Hours,2020,92,3.074539879774619,0.995,R&B/Soul/Funk,0.514,0.73,0.334
+Angels Like You,Miley Cyrus,Plastic Hearts,2020,92,3.074539879774619,0.995,Pop,0.672,0.642,0.494
+What's Up?,4 Non Blondes,"Bigger, Better, Faster, More !",1992,83,3.043863075247729,0.9966666666666667,Rock/Metal/Punk,0.565,0.564,0.454
+The Real Slim Shady,Eminem,The Marshall Mathers LP,2000,88,3.0388123145552703,0.995,Hip-Hop/Rap,0.949,0.661,0.76
+In the End,Linkin Park,Hybrid Theory (Bonus Edition),2000,88,3.0388123145552703,0.995,Hip-Hop/Rap,0.556,0.864,0.4
+Chop Suey!,System Of A Down,Toxicity,2001,86,3.0363591500032703,0.9983333333333333,Hip-Hop/Rap,0.417,0.934,0.287
+Me Gustas Tu,Manu Chao,Próxima Estación: Esperanza,2001,86,3.0363591500032703,0.9983333333333333,Indie/Alternative,0.657,0.741,0.908
