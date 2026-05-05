@@ -6,8 +6,8 @@ This project analyzes Spotify track metadata, audio features, and collection-tim
 
 ```text
 spotify_analysis/
-├── data/                    # Raw dataset, gitignored
-├── notebooks/               # Exploratory notebooks
+├── data/                    # Raw dataset, local only and gitignored
+├── notebooks/               # Exploratory notebooks, local only and gitignored
 ├── results_analysis/        # Generated reports, cleaned data, and summary tables
 ├── scripts/
 │   └── analyze_spotify.py   # Reproducible analysis pipeline
@@ -22,10 +22,10 @@ spotify_analysis/
 
 Open the generated report:
 
-- `results_analysis/spotify_analysis_report.html`
-- `results_analysis/spotify_analysis_report.md`
+- [HTML report](results_analysis/spotify_analysis_report.html)
+- [Markdown report](results_analysis/spotify_analysis_report.md)
 
-Detailed CSV outputs are in `results_analysis/tables/`.
+Detailed CSV outputs are in [`results_analysis/tables/`](results_analysis/tables/).
 
 ## Main Questions
 
