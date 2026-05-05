@@ -6,7 +6,6 @@ xgboost
 plotly
 seaborn
 streamlit
-boto3
 python-dotenv
 duckdb
 jupyter

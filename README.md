@@ -1,55 +1,104 @@
 # Spotify Audio Features & Popularity Analysis
 
-Analysis of Spotify track audio features and song popularity trends across genres and years (1990–2025).
+This project analyzes Spotify track metadata, audio features, and collection-time popularity scores. The main analysis explores how track sound and context relate to popularity, with special care around the fact that Spotify `popularity` reflects popularity when the data was downloaded, not popularity at the original release date.
 
 ## Project Structure
 
-```
+```text
 spotify_analysis/
-├── data/               # Raw and processed data (gitignored)
-├── notebooks/          # Exploratory analysis notebooks
-├── src/                # Source code
-│   └── collect_data.py # Data collection from Spotify API + S3 upload
-├── .env                # API credentials (gitignored)
-├── requirements.txt    # Python dependencies
+├── data/                    # Raw dataset, gitignored
+├── notebooks/               # Exploratory notebooks
+├── results_analysis/        # Generated reports, cleaned data, and summary tables
+├── scripts/
+│   └── analyze_spotify.py   # Reproducible analysis pipeline
+├── src/
+│   └── collect_data.py      # Spotify API collection script
+├── .env.example             # Example Spotify credentials
+├── requirements.txt
 └── README.md
 ```
 
-## Setup
+## Current Results
 
-1. **Clone the repo and install dependencies**
-   ```bash
-   pip install -r requirements.txt
-   ```
+Open the generated report:
 
-2. **Configure credentials** — copy `.env.example` to `.env` and fill in your keys:
-   ```bash
-   cp .env.example .env
-   ```
-   Required:
-   - `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` — from [Spotify Developer Dashboard](https://developer.spotify.com/dashboard)
-   - `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_BUCKET_NAME` — for S3 storage
+- `results_analysis/spotify_analysis_report.html`
+- `results_analysis/spotify_analysis_report.md`
 
-3. **Collect data**
-   ```bash
-   python src/collect_data.py
-   ```
-   This pulls tracks across 7 genres × 36 years, fetches audio features, and saves `data/spotify_tracks.csv` (also uploaded to S3).
+Detailed CSV outputs are in `results_analysis/tables/`.
 
-## Data
+## Main Questions
 
-Each row is a Spotify track with:
-- **Metadata**: track name, artist, album, release year, genre, popularity score
-- **Audio features**: danceability, energy, loudness, speechiness, acousticness, instrumentalness, liveness, valence, tempo, duration, key, mode, time signature
+The analysis currently answers:
 
-## Genres Covered
+- What does the dataset contain, and how clean is it?
+- How have audio features changed over time?
+- Are explicit tracks becoming more common?
+- Which tracks are most popular relative to other tracks from the same release year?
+- Do audio features or context variables explain popularity better?
+- Do broad artist-genre families have distinct sound signatures?
 
-`pop`, `rock`, `hip-hop`, `electronic`, `house`, `r-n-b`, `indie`
+## Key Findings
 
-## Tech Stack
+- Raw popularity is strongly affected by recency because Spotify popularity is measured at data-download time.
+- After adjusting popularity within release year, audio features explain very little by themselves.
+- Context variables such as market availability and artist follower scale explain more than audio features, even after year adjustment.
+- Explicit-track share rises sharply by decade in this dataset.
+- Recent tracks are shorter and louder on average than older tracks.
 
-- **Data collection**: `spotipy`, `python-dotenv`
-- **Storage**: `boto3` (S3), `duckdb`
-- **Analysis**: `pandas`, `numpy`, `scikit-learn`, `xgboost`
-- **Visualization**: `plotly`, `seaborn`
-- **App**: `streamlit`
+## Important Definitions
+
+- `market_count`: number of Spotify markets in `available_markets`, used as a proxy for global availability.
+- `context_only` model: a model using metadata/context variables instead of audio features. For raw popularity it uses `market_count`, `log_followers`, `year`, and `explicit_int`; for year-adjusted popularity, `year` is removed.
+- `popularity_year_z`: within-year popularity z-score:
+
+```text
+(track popularity - average popularity for that release year)
+/
+standard deviation of popularity for that release year
+```
+
+- `popularity_year_percentile`: percentile rank of a track within its release year.
+
+## Reproduce the Analysis
+
+1. Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+2. Place the source workbook at:
+
+```text
+data/spotify_tracks.xlsx
+```
+
+3. Run the analysis:
+
+```bash
+python scripts/analyze_spotify.py
+```
+
+The script writes refreshed outputs to `results_analysis/`.
+
+## Data Collection
+
+To collect new data from Spotify, copy `.env.example` to `.env` and add:
+
+```text
+SPOTIFY_CLIENT_ID=...
+SPOTIFY_CLIENT_SECRET=...
+```
+
+Then run:
+
+```bash
+python src/collect_data.py
+```
+
+The raw `data/` folder is gitignored so API-collected data is not committed by default.
+
+## GitHub Notes
+
+The repository is set up to commit the analysis code, README, and generated reports/tables. Raw data, notebooks, credentials, OS files, cache files, and local scratch outputs are ignored.

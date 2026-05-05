@@ -23,6 +23,7 @@ env/
 .env/
 
 # Jupyter
+notebooks/
 .ipynb_checkpoints/
 *.ipynb_checkpoints
 
@@ -31,6 +32,13 @@ data/
 *.csv
 *.parquet
 *.json
+
+# Generated analysis outputs to keep
+!results_analysis/
+!results_analysis/**
+results_analysis/spotify_tracks_cleaned.csv
+results_analysis/.DS_Store
+results_analysis/.Rhistory
 
 # IDE
 .vscode/
@@ -45,3 +53,8 @@ Thumbs.db
 # Logs
 *.log
 logs/
+
+# Local app/cache artifacts
+.cache
+outputs/
+*.Rhistory

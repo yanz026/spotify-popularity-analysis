@@ -7,7 +7,6 @@ import os
 import time
 import logging
 import pandas as pd
-import boto3
 import spotipy
 from spotipy.oauth2 import SpotifyClientCredentials
 from dotenv import load_dotenv
@@ -19,8 +18,8 @@ log = logging.getLogger(__name__)
 
 GENRES = ["pop", "rock", "hip-hop", "electronic", "house", "r-n-b", "indie"]
 YEARS = range(1990, 2026)
-TRACKS_PER_QUERY = 50   # Spotify max per request
-QUERIES_PER_GENRE_YEAR = 2  # 2 × 50 = 100 tracks per genre/year
+TRACKS_PER_QUERY = 20   # Spotify current max per search request
+QUERIES_PER_GENRE_YEAR = 5  # 5 × 20 = 100 tracks per genre/year
 OUTPUT_PATH = "data/spotify_tracks.csv"
 
 
@@ -128,17 +127,6 @@ def save_to_csv(df: pd.DataFrame, path: str) -> None:
     log.info("Saved %d rows to %s", len(df), path)
 
 
-def upload_to_s3(local_path: str) -> None:
-    bucket = os.environ["AWS_BUCKET_NAME"]
-    s3_key = os.path.basename(local_path)
-    s3 = boto3.client(
-        "s3",
-        aws_access_key_id=os.environ["AWS_ACCESS_KEY_ID"],
-        aws_secret_access_key=os.environ["AWS_SECRET_ACCESS_KEY"],
-    )
-    s3.upload_file(local_path, bucket, s3_key)
-    log.info("Uploaded %s to s3://%s/%s", local_path, bucket, s3_key)
-
 
 def main() -> None:
     log.info("Authenticating with Spotify...")
@@ -148,8 +136,6 @@ def main() -> None:
     df = collect_all_tracks(sp)
 
     save_to_csv(df, OUTPUT_PATH)
-    upload_to_s3(OUTPUT_PATH)
-
     log.info("Done. Total tracks collected: %d", len(df))
 
 
